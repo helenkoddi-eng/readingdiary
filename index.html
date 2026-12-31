@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Уютный Дневник" />
+  <meta name="theme-color" content="#F5E6D3" />
+  <title>Уютный Дневник Чтения</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="theme-day">
+  <!-- Тост-уведомление -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Верхняя панель навигации -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <button id="btn-open-library" class="icon-btn" title="Все книги и серии" aria-label="Все книги">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+      <button id="btn-open-settings" class="icon-btn" title="Настройки, жанры, настроения и синхронизация" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <span id="sync-badge" class="sync-badge" title="Статус синхронизации">Локально</span>
+    </div>
+
+    <div class="top-bar-right">
+      <button id="btn-toggle-eink" class="icon-btn" title="Режим E-Ink (высокий контраст для Onyx Boox)" aria-label="Режим E-Ink">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <line x1="8" y1="8" x2="16" y2="8" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+          <line x1="8" y1="16" x2="12" y2="16" />
+        </svg>
+      </button>
+      <button id="btn-open-stats-top" class="icon-btn" title="Статистика чтения" aria-label="Статистика">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 17 9 11 13 15 21 7" />
+          <polyline points="14 7 21 7 21 14" />
+        </svg>
+      </button>
+      <button id="btn-add-book-top" class="icon-btn add-circle-btn" title="Добавить книгу" aria-label="Добавить книгу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9.5" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ГЛАВНАЯ СЦЕНА: ИНТЕРАКТИВНАЯ КОМНАТА -->
+  <main id="room-screen" class="room-wrapper">
+    <div id="room-scene" class="room-scene">
+      <!-- Обои и градиенты дня/вечера -->
+      <div class="room-wall"></div>
+      <div class="room-sunbeams" aria-hidden="true"></div>
+      <div class="room-floor"></div>
+      <div class="room-rug" aria-hidden="true"></div>
+
+      <!-- 1. ЧАСЫ (НЕ интерактивные, показывают текущее время МСК; >20:00 МСК -> вечер) -->
+      <div class="room-clock" aria-label="Настенные часы">
+        <div class="clock-face">
+          <div class="clock-ticks"></div>
+          <div id="clock-hour-hand" class="clock-hand hour-hand"></div>
+          <div id="clock-minute-hand" class="clock-hand minute-hand"></div>
+          <div class="clock-center"></div>
+        </div>
+        <div id="clock-digital-hint" class="clock-digital-hint">12:00 МСК</div>
+      </div>
+
+      <!-- 2. ОКНО С СЕЗОННЫМ ПЕЙЗАЖЕМ И ДНЁМ/НОЧЬЮ -->
+      <div id="room-window" class="room-window season-winter" aria-label="Окно">
+        <div class="window-sky">
+          <div class="window-celestial"></div>
+          <div class="window-stars"></div>
+          <div class="window-clouds"></div>
+          <div class="window-town">
+            <svg viewBox="0 0 220 180" preserveAspectRatio="xMidYMax slice">
+              <!-- Городской силуэт вдалеке -->
+              <path d="M0 140 L20 118 L42 118 L42 104 L54 90 L66 104 L66 140 Z" fill="#C9A89C" opacity="0.7" />
+              <path d="M58 140 L58 100 L88 100 L102 82 L116 100 L116 140 Z" fill="#B59387" opacity="0.85" />
+              <path d="M128 140 L128 84 L138 84 L145 48 L152 84 L162 84 L162 140 Z" fill="#A6857B" />
+              <path d="M162 140 L162 108 L200 108 L220 124 L220 140 Z" fill="#C19D90" opacity="0.8" />
+              <!-- Огоньки в окнах вечером -->
+              <g class="town-lights">
+                <rect x="68" y="108" width="5" height="7" rx="1" fill="#FFD17A" />
+                <rect x="82" y="108" width="5" height="7" rx="1" fill="#FFD17A" />
+                <rect x="96" y="108" width="5" height="7" rx="1" fill="#FFD17A" />
+                <rect x="141" y="92" width="6" height="8" rx="1" fill="#FFD17A" />
+                <rect x="174" y="116" width="5" height="7" rx="1" fill="#FFD17A" />
+              </g>
+              <!-- Деревья / кусты с цветом по сезону -->
+              <g class="season-foliage">
+                <circle cx="28" cy="152" r="28" />
+                <circle cx="72" cy="158" r="32" />
+                <circle cx="122" cy="150" r="26" />
+                <circle cx="174" cy="155" r="34" />
+                <circle cx="206" cy="148" r="24" />
+              </g>
+              <!-- Снежинки / лепестки / листья -->
+              <g class="season-particles"></g>
+            </svg>
+          </div>
+        </div>
+        <div class="window-frame-grid"></div>
+        <div class="window-sill"></div>
+      </div>
+
+      <!-- 3. КАЛЕНДАРЬ (открывает статистику чтения) -->
+      <button id="room-calendar" class="room-calendar interactive-item" title="Открыть статистику чтения" aria-label="Календарь и статистика">
+        <div class="cal-hanger"></div>
+        <div class="cal-header-wood"></div>
+        <div class="cal-sheet">
+          <div id="cal-month-name" class="cal-month-name">Декабрь</div>
+          <div class="cal-weekdays">
+            <span>П</span><span>В</span><span>С</span><span>Ч</span><span>П</span><span>С</span><span>В</span>
+          </div>
+          <div id="cal-days-grid" class="cal-days-grid"></div>
+        </div>
+      </button>
+
+      <!-- 4. КНИЖНЫЙ ШКАФ (до 150 книг, 3 полки текущего года + нижний шкафчик архива) -->
+      <div class="room-bookcase" aria-label="Книжный шкаф">
+        <button id="bookcase-shelves-btn" class="bookcase-upper interactive-item" title="Мой книжный шкаф (книги текущего года)">
+          <div id="shelf-row-0" class="case-shelf-row"></div>
+          <div id="shelf-row-1" class="case-shelf-row"></div>
+          <div id="shelf-row-2" class="case-shelf-row"></div>
+        </button>
+        <button id="bookcase-archive-btn" class="bookcase-doors interactive-item" title="Архив: книги прошлых лет и брошенные книги">
+          <span class="door-left"><span class="door-knob"></span></span>
+          <span class="door-right"><span class="door-knob"></span></span>
+        </button>
+      </div>
+
+      <!-- 5. ПОЛКА НАД КРЕСЛОМ (книги текущего месяца: читаемые, прочитанные и брошенные) -->
+      <button id="room-month-shelf" class="room-month-shelf interactive-item" title="Книги этого месяца" aria-label="Полка книг этого месяца">
+        <div id="month-shelf-books" class="month-shelf-books"></div>
+        <div class="month-shelf-board"></div>
+      </button>
+
+      <!-- 6. ТОРШЕР И КРЕСЛО С КНИГОЙ И НАУШНИКАМИ -->
+      <div class="room-lamp" aria-hidden="true">
+        <div class="lamp-glow"></div>
+        <div class="lamp-shade"></div>
+        <div class="lamp-stem"></div>
+        <div class="lamp-base"></div>
+      </div>
+
+      <div class="room-armchair-group">
+        <div class="armchair-body" aria-hidden="true">
+          <div class="armchair-back"></div>
+          <div class="armchair-blanket"></div>
+          <div class="armchair-seat"></div>
+          <div class="armchair-arm left"></div>
+          <div class="armchair-arm right"></div>
+          <div class="armchair-legs"><span></span><span></span></div>
+        </div>
+
+        <!-- Обычная / электронная книга на кресле -->
+        <button id="chair-book-btn" class="chair-book interactive-item" title="Текущая книга (добавить цитату, персонажей, заметки)" aria-label="Текущая читаемая книга">
+          <div class="open-book-graphic">
+            <span class="book-page-left"></span>
+            <span class="book-page-right"></span>
+            <span class="book-ribbon"></span>
+          </div>
+          <span id="chair-book-label" class="chair-mini-badge hidden"></span>
+        </button>
+
+        <!-- Наушники на кресле (текущая аудиокнига) -->
+        <button id="chair-headphones-btn" class="chair-headphones interactive-item" title="Текущая аудиокнига" aria-label="Текущая аудиокнига">
+          <svg viewBox="0 0 64 56" class="headphones-svg">
+            <path d="M12 34 C12 16, 52 16, 52 34" fill="none" stroke="#5A4638" stroke-width="5" stroke-linecap="round" />
+            <path d="M14 34 C14 18, 50 18, 50 34" fill="none" stroke="#D79E74" stroke-width="2.5" stroke-linecap="round" />
+            <rect x="7" y="29" width="11" height="17" rx="5.5" fill="#4B382C" stroke="#D79E74" stroke-width="1.5" />
+            <rect x="46" y="29" width="11" height="17" rx="5.5" fill="#4B382C" stroke="#D79E74" stroke-width="1.5" />
+          </svg>
+          <span id="chair-audio-label" class="chair-mini-badge hidden"></span>
+        </button>
+      </div>
+
+      <!-- СТОЛИК И КОРЗИНКА (ВИШЛИСТ) -->
+      <div class="room-table" aria-hidden="true">
+        <div class="table-top"></div>
+        <div class="table-legs"><span></span><span></span><span></span></div>
+      </div>
+
+      <button id="room-basket" class="room-basket interactive-item" title="Корзинка: книги, которые хочу прочитать (Вишлист)" aria-label="Корзинка вишлиста">
+        <svg viewBox="0 0 110 82" class="basket-svg">
+          <path d="M16 28 C16 14, 30 10, 32 24" fill="none" stroke="#C58344" stroke-width="5" stroke-linecap="round" />
+          <path d="M94 28 C94 14, 80 10, 78 24" fill="none" stroke="#C58344" stroke-width="5" stroke-linecap="round" />
+          <ellipse cx="55" cy="26" rx="43" ry="9" fill="#9E622E" stroke="#C58344" stroke-width="3" />
+          <path d="M12 26 L21 70 C22 76, 88 76, 89 70 L98 26 Z" fill="#D59652" stroke="#9E622E" stroke-width="2" />
+          <g stroke="#A66A34" stroke-width="1.8" opacity="0.75">
+            <line x1="16" y1="38" x2="94" y2="38" />
+            <line x1="18" y1="49" x2="92" y2="49" />
+            <line x1="20" y1="60" x2="90" y2="60" />
+            <line x1="34" y1="28" x2="38" y2="73" />
+            <line x1="55" y1="28" x2="55" y2="74" />
+            <line x1="76" y1="28" x2="72" y2="73" />
+          </g>
+        </svg>
+        <span id="basket-count-badge" class="basket-badge hidden">0</span>
+      </button>
+
+      <!-- КОТИК (при клике мурчит!) -->
+      <button id="room-cat" class="room-cat interactive-item" title="Погладить котика (включает мурчание)" aria-label="Котик">
+        <!-- Дневной сидящий котик / вечерний спящий котик переключаются через CSS -->
+        <svg viewBox="0 0 110 110" class="cat-svg cat-awake">
+          <!-- Хвост -->
+          <path d="M22 92 C6 92, 6 70, 20 72" fill="none" stroke="#DF883A" stroke-width="11" stroke-linecap="round" />
+          <!-- Тело -->
+          <ellipse cx="48" cy="78" rx="22" ry="20" fill="#E69142" />
+          <ellipse cx="52" cy="80" rx="11" ry="15" fill="#FFF7EE" />
+          <!-- Голова -->
+          <circle cx="52" cy="44" r="21" fill="#E69142" />
+          <!-- Ушки -->
+          <polygon points="34,30 37,12 49,25" fill="#E69142" />
+          <polygon points="57,25 69,12 71,31" fill="#E69142" />
+          <polygon points="37,27 39,17 46,25" fill="#F6B8A6" />
+          <polygon points="59,25 67,17 68,28" fill="#F6B8A6" />
+          <!-- Белая мордочка -->
+          <ellipse cx="53" cy="51" rx="14" ry="11" fill="#FFF7EE" />
+          <!-- Полоски -->
+          <path d="M48 24 L50 31 M54 24 L54 31 M60 25 L58 31" stroke="#BF6A24" stroke-width="2.2" stroke-linecap="round" />
+          <!-- Счастливые глазки-дуги -->
+          <path d="M41 42 Q45 37 49 42" fill="none" stroke="#4F3424" stroke-width="2.3" stroke-linecap="round" />
+          <path d="M57 42 Q61 37 65 42" fill="none" stroke="#4F3424" stroke-width="2.3" stroke-linecap="round" />
+          <!-- Носик и улыбка -->
+          <polygon points="52,48 56,48 54,51" fill="#EA8C82" />
+          <path d="M50 53 Q54 56 58 53" fill="none" stroke="#4F3424" stroke-width="1.8" stroke-linecap="round" />
+          <!-- Лапки -->
+          <ellipse cx="44" cy="96" rx="6" ry="4" fill="#FFF7EE" />
+          <ellipse cx="60" cy="96" rx="6" ry="4" fill="#FFF7EE" />
+        </svg>
+        <svg viewBox="0 0 120 80" class="cat-svg cat-sleep">
+          <ellipse cx="62" cy="52" rx="38" ry="20" fill="#E69142" />
+          <path d="M26 56 C16 64, 34 72, 54 68" fill="none" stroke="#D17B32" stroke-width="10" stroke-linecap="round" />
+          <circle cx="66" cy="44" r="18" fill="#E69142" />
+          <polygon points="50,33 52,19 62,29" fill="#E69142" />
+          <polygon points="71,29 82,19 83,34" fill="#E69142" />
+          <ellipse cx="68" cy="50" rx="12" ry="9" fill="#FFF7EE" />
+          <path d="M56 44 Q60 47 64 44" fill="none" stroke="#4F3424" stroke-width="2" stroke-linecap="round" />
+          <path d="M70 44 Q74 47 78 44" fill="none" stroke="#4F3424" stroke-width="2" stroke-linecap="round" />
+          <polygon points="66,48 70,48 68,51" fill="#EA8C82" />
+        </svg>
+        <span id="cat-purr-bubble" class="cat-purr-bubble hidden">Мур-р-р...</span>
+      </button>
+
+      <!-- Кнопка добавления книги в правом нижнем углу комнаты -->
+      <button id="room-corner-add-btn" class="room-corner-add" title="Добавить книгу" aria-label="Добавить книгу в углу комнаты">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- МОДАЛЬНЫЕ ОКНА И ЭКРАНЫ -->
+
+  <!-- 1. ЭКРАН «МОЙ КНИЖНЫЙ ШКАФ» / «ЭТОТ МЕСЯЦ» / «АРХИВ» / «ВИШЛИСТ» / «ВСЕ КНИГИ И СЕРИИ» -->
+  <section id="library-modal" class="full-screen-modal hidden" aria-modal="true">
+    <div class="floral-bg"></div>
+    <header class="modal-header">
+      <button class="icon-btn back-btn" data-close="library-modal" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <h1 id="library-title" class="modal-title">Мой книжный шкаф</h1>
+      <div class="header-actions">
+        <button id="btn-toggle-search" class="icon-btn" title="Поиск и фильтры" aria-label="Поиск">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+        <button id="btn-add-from-library" class="icon-btn" title="Добавить книгу" aria-label="Добавить книгу">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="library-content">
+      <!-- Карточки текущего чтения (как на скрине Мой книжный шкаф) -->
+      <div id="library-reading-spotlight" class="reading-spotlight-container"></div>
+
+      <!-- Панель поиска и фильтров -->
+      <div id="library-search-panel" class="search-filters-panel">
+        <div class="search-input-wrap">
+          <input id="lib-search-input" type="search" placeholder="Поиск по названию, автору или серии..." />
+        </div>
+        <div class="filters-grid">
+          <select id="lib-filter-sort" title="Сортировка">
+            <option value="date_desc">Сначала новые</option>
+            <option value="date_asc">Сначала старые</option>
+            <option value="rating_desc">По рейтингу (5 → 1)</option>
+            <option value="author_asc">По автору (А–Я)</option>
+          </select>
+          <select id="lib-filter-genre" title="Жанр">
+            <option value="">Все жанры</option>
+          </select>
+          <select id="lib-filter-rating" title="Рейтинг">
+            <option value="">Любой рейтинг</option>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★ (4)</option>
+            <option value="3">★★★ (3)</option>
+            <option value="2">★★ (2)</option>
+            <option value="1">★ (1)</option>
+            <option value="0">Без оценки</option>
+          </select>
+          <select id="lib-filter-type" title="Тип книги">
+            <option value="">Все форматы</option>
+            <option value="paper">Бумажная</option>
+            <option value="ebook">Электронная</option>
+            <option value="audiobook">Аудиокнига</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Вкладки разделов -->
+      <div id="library-tabs" class="pill-tabs">
+        <button class="pill-tab active" data-tab="all">Все</button>
+        <button class="pill-tab" data-tab="reading">Читаю</button>
+        <button class="pill-tab" data-tab="read">Прочитано</button>
+        <button class="pill-tab" data-tab="wishlist">Вишлист</button>
+        <button class="pill-tab" data-tab="series">Серии</button>
+        <button class="pill-tab" data-tab="dropped">Брошенные</button>
+      </div>
+
+      <div id="library-counter" class="library-counter">0 книг</div>
+
+      <!-- Полки с книгами или список серий -->
+      <div id="library-shelves-container" class="shelves-container"></div>
+    </div>
+  </section>
+
+  <!-- 2. ЭКРАН СТАТИСТИКИ ЧТЕНИЯ (открывается по календарю) -->
+  <section id="stats-modal" class="full-screen-modal hidden" aria-modal="true">
+    <header class="modal-header">
+      <button class="icon-btn back-btn" data-close="stats-modal" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+      <h1 class="modal-title">Статистика чтения</h1>
+      <select id="stats-year-select" class="year-select" aria-label="Выбор года"></select>
+    </header>
+
+    <div class="stats-content">
+      <!-- Сводные карточки -->
+      <div class="stats-kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Прочитано за <span id="stats-kpi-year">год</span></div>
+          <div id="kpi-year-count" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Прочитано за всё время</div>
+          <div id="kpi-total-count" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Самый читаемый автор</div>
+          <div id="kpi-top-author" class="kpi-value small-text">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Любимый жанр</div>
+          <div id="kpi-top-genre" class="kpi-value small-text">—</div>
+        </div>
+      </div>
+
+      <!-- График: Прочитано по месяцам -->
+      <div class="chart-card">
+        <h2 class="chart-title">Прочитанные книги по месяцам</h2>
+        <div id="chart-monthly" class="bar-chart-area"></div>
+      </div>
+
+      <!-- График: Книги по рейтингу + Брошенные (интерактивные столбики) -->
+      <div class="chart-card">
+        <h2 class="chart-title">Книги по рейтингу и брошенные</h2>
+        <p class="chart-hint">Нажмите на столбик, чтобы увидеть список книг</p>
+        <div id="chart-ratings" class="bar-chart-area ratings-bars"></div>
+        <div id="rating-drilldown" class="rating-drilldown hidden"></div>
+      </div>
+
+      <!-- Круговые диаграммы: Форматы и Языки -->
+      <div class="stats-pies-grid">
+        <div class="chart-card">
+          <h2 class="chart-title">Форматы книг</h2>
+          <div id="chart-formats" class="pie-chart-wrap"></div>
+        </div>
+        <div class="chart-card">
+          <h2 class="chart-title">Языки книг</h2>
+          <div id="chart-languages" class="pie-chart-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ЭКРАН ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ КНИГИ -->
+  <section id="book-editor-modal" class="full-screen-modal hidden" aria-modal="true">
+    <header class="modal-header editor-header">
+      <div class="header-left-group">
+        <button id="btn-editor-close-nosave" class="icon-btn" title="Закрыть без сохранения" aria-label="Закрыть без сохранения">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+        <button id="btn-editor-undo" class="icon-btn" title="Отменить последнее действие" aria-label="Отменить последнее действие">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 14 4 9 9 4" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+        </button>
+      </div>
+      <h1 id="editor-title" class="modal-title">Редактировать</h1>
+      <div class="header-actions">
+        <button id="btn-editor-delete" class="icon-btn danger-btn hidden" title="Удалить книгу" aria-label="Удалить книгу">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+        </button>
+        <button id="btn-editor-save" class="save-pill-btn">Сохранить</button>
+      </div>
+    </header>
+
+    <div class="editor-content">
+      <!-- Блок поиска книги в интернете -->
+      <div class="online-search-box">
+        <div class="online-search-row">
+          <input id="internet-book-query" type="text" placeholder="Найти книгу по названию и/или автору..." />
+          <button id="btn-search-internet-books" class="secondary-btn" type="button">Найти</button>
+        </div>
+        <div id="internet-book-results" class="internet-results hidden"></div>
+      </div>
+
+      <!-- Обложка книги -->
+      <div class="editor-cover-section">
+        <div id="editor-cover-preview" class="editor-cover-preview">
+          <span class="cover-placeholder">Нет обложки</span>
+        </div>
+        <div class="cover-buttons-row">
+          <button id="btn-find-cover-online" class="outline-btn" type="button">Найти обложку в интернете</button>
+          <label class="outline-btn file-label">
+            Из галереи
+            <input id="input-cover-gallery" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+      </div>
+
+      <!-- Название и Автор -->
+      <div class="outlined-field">
+        <label for="field-title">Название</label>
+        <input id="field-title" type="text" placeholder="Введите название книги" />
+      </div>
+
+      <div class="outlined-field">
+        <label for="field-author">Автор</label>
+        <input id="field-author" type="text" placeholder="Введите имя автора" />
+      </div>
+
+      <!-- Статус книги (БЕЗ "На паузе", и "Брошена" вместо "Не дочитана") -->
+      <div class="field-group">
+        <span class="field-group-label">Статус</span>
+        <div id="status-chips" class="chips-wrap">
+          <button type="button" class="chip-btn" data-status="reading">Читаю</button>
+          <button type="button" class="chip-btn" data-status="read">Прочитана</button>
+          <button type="button" class="chip-btn" data-status="wishlist">Хочу прочитать</button>
+          <button type="button" class="chip-btn" data-status="dropped">Брошена</button>
+        </div>
+      </div>
+
+      <!-- Даты чтения -->
+      <div class="dates-row">
+        <div class="outlined-field">
+          <label for="field-started-at">Начата</label>
+          <input id="field-started-at" type="date" />
+        </div>
+        <div class="outlined-field">
+          <label for="field-finished-at">Завершена / Брошена</label>
+          <input id="field-finished-at" type="date" />
+        </div>
+      </div>
+
+      <!-- Оценка -->
+      <div class="field-group">
+        <span class="field-group-label">Оценка</span>
+        <div id="rating-stars-input" class="stars-input">
+          <button type="button" class="star-btn" data-val="1">★</button>
+          <button type="button" class="star-btn" data-val="2">★</button>
+          <button type="button" class="star-btn" data-val="3">★</button>
+          <button type="button" class="star-btn" data-val="4">★</button>
+          <button type="button" class="star-btn" data-val="5">★</button>
+          <button type="button" id="btn-clear-rating" class="text-mini-btn">Сбросить</button>
+        </div>
+      </div>
+
+      <!-- Формат и Язык -->
+      <div class="field-group">
+        <span class="field-group-label">Формат</span>
+        <div id="format-chips" class="chips-wrap">
+          <button type="button" class="chip-btn" data-format="paper">Бумажная</button>
+          <button type="button" class="chip-btn" data-format="ebook">Электронная</button>
+          <button type="button" class="chip-btn" data-format="audiobook">Аудио</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-group-label">Язык</span>
+        <div id="language-chips" class="chips-wrap">
+          <button type="button" class="chip-btn" data-lang="ru">Русский</button>
+          <button type="button" class="chip-btn" data-lang="en">Английский</button>
+        </div>
+      </div>
+
+      <!-- Страницы ИЛИ Длительность аудиокниги -->
+      <div id="pages-fields" class="dates-row">
+        <div class="outlined-field">
+          <label for="field-pages-total">Всего страниц</label>
+          <input id="field-pages-total" type="number" min="0" placeholder="272" />
+        </div>
+        <div class="outlined-field">
+          <label for="field-pages-read">Прочитано страниц</label>
+          <input id="field-pages-read" type="number" min="0" placeholder="0" />
+        </div>
+      </div>
+
+      <div id="audio-fields" class="hidden">
+        <div class="dates-row">
+          <div class="outlined-field">
+            <label for="field-audio-hours">Длительность: часов</label>
+            <input id="field-audio-hours" type="number" min="0" placeholder="8" />
+          </div>
+          <div class="outlined-field">
+            <label for="field-audio-minutes">минут</label>
+            <input id="field-audio-minutes" type="number" min="0" max="59" placeholder="30" />
+          </div>
+        </div>
+        <div class="dates-row">
+          <div class="outlined-field">
+            <label for="field-audio-listened-h">Прослушано: часов</label>
+            <input id="field-audio-listened-h" type="number" min="0" placeholder="0" />
+          </div>
+          <div class="outlined-field">
+            <label for="field-audio-listened-m">минут</label>
+            <input id="field-audio-listened-m" type="number" min="0" max="59" placeholder="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Серия -->
+      <div class="dates-row">
+        <div class="outlined-field flex-2">
+          <label for="field-series-name">Серия книг</label>
+          <input id="field-series-name" type="text" list="series-datalist" placeholder="Название серии (необязательно)" />
+          <datalist id="series-datalist"></datalist>
+        </div>
+        <div class="outlined-field flex-1">
+          <label for="field-series-number">№ в серии</label>
+          <input id="field-series-number" type="number" step="0.5" min="0" placeholder="1" />
+        </div>
+      </div>
+
+      <!-- Жанр: выпадающий список с поиском по списку жанров из настроек -->
+      <div class="field-group">
+        <span class="field-group-label">Жанр</span>
+        <div id="selected-genres-chips" class="chips-wrap"></div>
+        <div class="searchable-dropdown">
+          <input id="genre-dropdown-search" type="text" placeholder="Выбрать жанр (поиск по вашему списку)..." autocomplete="off" />
+          <div id="genre-dropdown-list" class="dropdown-list hidden"></div>
+        </div>
+      </div>
+
+      <!-- Настроение: кнопочки из настроек -->
+      <div class="field-group">
+        <span class="field-group-label">Настроение</span>
+        <div id="mood-chips-selector" class="chips-wrap"></div>
+      </div>
+
+      <!-- Описание (аннотация) -->
+      <div class="outlined-field">
+        <label for="field-description">Описание (аннотация)</label>
+        <textarea id="field-description" rows="4" placeholder="Подтягивается из интернета или вводится вручную..."></textarea>
+      </div>
+
+      <!-- Персонажи -->
+      <div class="outlined-field">
+        <label for="field-characters">Персонажи</label>
+        <textarea id="field-characters" rows="3" placeholder="Основные персонажи и заметки о них..."></textarea>
+      </div>
+
+      <!-- Цитаты (добавление по плюсику) -->
+      <div class="field-group quotes-box">
+        <div class="quotes-header">
+          <span class="field-group-label">Цитаты</span>
+          <button id="btn-add-quote-row" type="button" class="mini-plus-btn" title="Добавить цитату">+ Добавить цитату</button>
+        </div>
+        <div id="quotes-list-editor" class="quotes-list-editor"></div>
+      </div>
+
+      <!-- Краткий сюжет -->
+      <div class="outlined-field">
+        <label for="field-plot">Краткий сюжет</label>
+        <textarea id="field-plot" rows="3" placeholder="Ключевые события книги..."></textarea>
+      </div>
+
+      <!-- Отзыв -->
+      <div class="outlined-field">
+        <label for="field-review">Мой отзыв и впечатления</label>
+        <textarea id="field-review" rows="4" placeholder="Ваши мысли после прочтения..."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. МОДАЛЬНОЕ ОКНО ПОИСКА ОБЛОЖЕК В ИНТЕРНЕТЕ -->
+  <div id="cover-picker-dialog" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card cover-picker-card">
+      <div class="dialog-header">
+        <h2>Выбор обложки из интернета</h2>
+        <button id="btn-close-cover-picker" class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="online-search-row">
+        <input id="cover-search-input" type="text" placeholder="Название + автор (добавьте audiobook для квадратных)" />
+        <button id="btn-run-cover-search" class="secondary-btn" type="button">Искать</button>
+      </div>
+      <p class="dialog-hint">Подсказка: если дописать слово <b>audiobook</b>, поиск покажет квадратные обложки аудиокниг.</p>
+      <div id="cover-search-grid" class="cover-search-grid"></div>
+    </div>
+  </div>
+
+  <!-- 5. МОДАЛЬНОЕ ОКНО НАСТРОЕК (Жанры, Настроения, Синхронизация Supabase/Экспорт) -->
+  <div id="settings-dialog" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card settings-card">
+      <div class="dialog-header">
+        <h2>Настройки дневника</h2>
+        <button id="btn-close-settings" class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Мои жанры</h3>
+        <div class="online-search-row">
+          <input id="new-genre-input" type="text" placeholder="Новый жанр..." />
+          <button id="btn-add-genre" class="secondary-btn" type="button">Добавить</button>
+        </div>
+        <div id="settings-genres-list" class="chips-wrap editable-chips"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Мои варианты настроения</h3>
+        <div class="online-search-row">
+          <input id="new-mood-input" type="text" placeholder="Новое настроение..." />
+          <button id="btn-add-mood" class="secondary-btn" type="button">Добавить</button>
+        </div>
+        <div id="settings-moods-list" class="chips-wrap editable-chips"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Облачная синхронизация (iPhone ↔ Onyx Boox, без VPN)</h3>
+        <p class="dialog-hint">Работает через Supabase (или ваш собственный сервер) по единому коду комнаты чтения. Данные также всегда сохраняются локально на устройстве.</p>
+        <div class="outlined-field">
+          <label for="sync-supabase-url">Supabase Project URL</label>
+          <input id="sync-supabase-url" type="url" placeholder="https://xxxxx.supabase.co" />
+        </div>
+        <div class="outlined-field">
+          <label for="sync-supabase-key">Supabase Anon Key</label>
+          <input id="sync-supabase-key" type="password" placeholder="eyJhbGciOi..." />
+        </div>
+        <div class="outlined-field">
+          <label for="sync-room-code">Код синхронизации (одинаковый на iPhone и Onyx Boox)</label>
+          <input id="sync-room-code" type="text" placeholder="например: cozy-diary-2026" />
+        </div>
+        <div class="settings-btn-row">
+          <button id="btn-save-sync" class="save-pill-btn" type="button">Подключить и синхронизировать</button>
+          <button id="btn-sync-now" class="outline-btn" type="button">Синхронизировать сейчас</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Резервная копия и режим E-Ink</h3>
+        <div class="settings-btn-row">
+          <button id="btn-export-json" class="outline-btn" type="button">Скачать JSON-бэкап</button>
+          <label class="outline-btn file-label">
+            Загрузить JSON-бэкап
+            <input id="input-import-json" type="file" accept="application/json" hidden />
+          </label>
+        </div>
+        <label class="toggle-row">
+          <input id="chk-eink-mode" type="checkbox" />
+          <span>Высококонтрастный режим без анимаций (для Onyx Boox E-Ink)</span>
+        </label>
+        <label class="toggle-row">
+          <input id="chk-force-evening" type="checkbox" />
+          <span>Принудительно включить вечернее освещение (для теста)</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. БЫСТРЫЙ ДИАЛОГ ВЫБОРА КНИГИ НА КРЕСЛЕ (если их больше одной) -->
+  <div id="chair-picker-dialog" class="dialog-overlay hidden" role="dialog" aria-modal="true">
+    <div class="dialog-card small-card">
+      <div class="dialog-header">
+        <h2 id="chair-picker-title">Сейчас читаю</h2>
+        <button id="btn-close-chair-picker" class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="chair-picker-list" class="chair-picker-list"></div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
